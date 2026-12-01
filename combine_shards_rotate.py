@@ -474,3 +474,4 @@ r2_upload_json(f"{R2_BASE}/finalsummary.json",
 print("🎉 finalsummary.json uploaded to R2")
 print(f"   • r2://{R2_BASE}/finaldetailed.json")
 print(f"   • r2://{R2_BASE}/finalsummary.json")
+
