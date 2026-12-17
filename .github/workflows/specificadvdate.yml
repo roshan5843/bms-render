@@ -214,7 +214,7 @@ jobs:
           INPUT_DATE: ${{ inputs.date_code || github.event.client_payload.date_code || '' }}
         run: |
           # ---- Dates in rotation (edit this list to change the dates) ----
-          DATES=("2026-12-17" "2026-12-18" "2026-12-19" "2026-12-20")
+          DATES=("2026-12-24" "2026-12-25" "2026-12-26")
 
           TODAY=$(TZ=Asia/Kolkata date +%Y-%m-%d)
 
