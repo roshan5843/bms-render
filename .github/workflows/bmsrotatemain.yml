@@ -639,31 +639,101 @@ permissions:
   contents: read   # ✅ read only
 
 jobs:
+
 # =====================================================
-# 1️⃣ Decide DATE OFFSET (unchanged)
+# 1️⃣ DECIDE DATE OFFSET + SUPPORT MANUAL DATE_CODE
 # =====================================================
   decide-day:
+    name: Decide tracking day
     runs-on: ubuntu-latest
+
     outputs:
       days_ahead: ${{ steps.set.outputs.days_ahead }}
-      date_code:  ${{ steps.set.outputs.date_code }}
+      date_code: ${{ steps.set.outputs.date_code }}
 
     steps:
       - name: Decide tracking day (FREEZE)
         id: set
+        env:
+          INPUT_DATE: ${{ inputs.date_code || github.event.client_payload.date_code || '' }}
+
         run: |
-          RUN_INDEX=$(( $(date -u +%H) ))
-          ARR=(2 3 4 2 5 3 4)
-          LEN=${#ARR[@]}
-          IDX=$(( RUN_INDEX % LEN ))
-          DAYS_AHEAD=${ARR[$IDX]}
-          if [ -z "$DAYS_AHEAD" ]; then echo "❌ DAYS_AHEAD empty"; exit 1; fi
-          DATE_CODE=$(TZ=Asia/Kolkata date -d "+${DAYS_AHEAD} day" +%Y%m%d)
-          echo "Run index  : $RUN_INDEX"
-          echo "Day offset : +$DAYS_AHEAD"
-          echo "DATE_CODE  : $DATE_CODE"
-          echo "days_ahead=$DAYS_AHEAD" >> $GITHUB_OUTPUT
-          echo "date_code=$DATE_CODE"   >> $GITHUB_OUTPUT
+          TODAY=$(TZ=Asia/Kolkata date +%Y-%m-%d)
+
+          if [ -n "$INPUT_DATE" ]; then
+
+            # ==========================================
+            # MANUAL DATE MODE
+            # ==========================================
+            if ! [[ "$INPUT_DATE" =~ ^[0-9]{8}$ ]]; then
+              echo "❌ Invalid date_code: $INPUT_DATE (expected YYYYMMDD)"
+              exit 1
+            fi
+
+            TARGET="${INPUT_DATE:0:4}-${INPUT_DATE:4:2}-${INPUT_DATE:6:2}"
+
+            # Validate actual calendar date
+            if ! date -d "$TARGET" >/dev/null 2>&1 || \
+               [ "$(date -d "$TARGET" +%Y%m%d)" != "$INPUT_DATE" ]; then
+              echo "❌ Invalid calendar date: $INPUT_DATE"
+              exit 1
+            fi
+
+            echo "🎯 MANUAL DATE MODE"
+            echo "Forced date: $TARGET"
+
+          else
+
+            # ==========================================
+            # AUTOMATIC ROTATION MODE (UNCHANGED)
+            # ==========================================
+            RUN_INDEX=$(date -u +%H)
+
+            ARR=(2 3 4 2 5 3 4)
+            LEN=${#ARR[@]}
+
+            IDX=$(( RUN_INDEX % LEN ))
+            DAYS_AHEAD=${ARR[$IDX]}
+
+            if [ -z "$DAYS_AHEAD" ]; then
+              echo "❌ DAYS_AHEAD empty"
+              exit 1
+            fi
+
+            TARGET=$(TZ=Asia/Kolkata date -d "+${DAYS_AHEAD} day" +%Y-%m-%d)
+
+            echo "🔁 AUTOMATIC ROTATION MODE"
+            echo "Run index  : $RUN_INDEX"
+            echo "Rotation   : ${ARR[*]}"
+            echo "Index      : $IDX"
+            echo "Day offset : +$DAYS_AHEAD"
+
+          fi
+
+          # ==========================================
+          # COMMON DATE CALCULATION
+          # ==========================================
+
+          DATE_CODE=$(date -d "$TARGET" +%Y%m%d)
+
+          DAYS_AHEAD=$(( \
+            ( $(date -d "$TARGET" +%s) - $(date -d "$TODAY" +%s) ) / 86400 \
+          ))
+
+          if [ "$DAYS_AHEAD" -lt 0 ]; then
+            DAYS_AHEAD=0
+          fi
+
+          echo "--------------------------------"
+          echo "Today (IST) : $TODAY"
+          echo "Target date : $TARGET"
+          echo "Days ahead  : $DAYS_AHEAD"
+          echo "DATE_CODE   : $DATE_CODE"
+          echo "--------------------------------"
+
+          echo "days_ahead=$DAYS_AHEAD" >> "$GITHUB_OUTPUT"
+          echo "date_code=$DATE_CODE" >> "$GITHUB_OUTPUT"
+
 
 # =====================================================
 # 2️⃣ SHARDS — upload directly to R2
