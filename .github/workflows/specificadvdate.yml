@@ -195,7 +195,6 @@ permissions:
   actions: write   # needed by the auto-retry job to re-dispatch this workflow
 
 jobs:
-
 # =====================================================
 # 0️⃣ PICK DATE FROM ROTATION + FREEZE DATE_CODE
 # =====================================================
