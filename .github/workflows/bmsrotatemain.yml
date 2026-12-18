@@ -568,6 +568,9 @@
 #   combine:
 #     name: Combine + MongoDB Sync
 #     needs: [decide-day, shards]
+      # ✅ Run even if one or more shards failed (but not if the run was cancelled
+      #    or decide-day itself failed, since DATE_CODE would be missing)
+#      if: ${{ !cancelled() && needs.decide-day.result == 'success' && (needs.shards.result == 'success' || needs.shards.result == 'failure') }}
 #     runs-on: ubuntu-latest
 #     timeout-minutes: 30
 # 
@@ -617,17 +620,20 @@
 #           echo "Status: ${{ job.status }}"
 
 
+
 name: BMS Advance Tracker (2,3,4,5) — R2
 
 on:
   workflow_dispatch:
     inputs:
-      retry:
-        description: "Internal retry counter (leave empty)"
+      date_code:
+        description: "Force a date (YYYYMMDD). Leave empty to use the rotation."
         required: false
-        default: "0"
+        default: ""
+  repository_dispatch:
+    types: [run-advance-scrape]
   schedule:
-    - cron: "17 21-23,0-17 * * *"
+    - cron: "17 */3 * * *"
 
 permissions:
   contents: read   # ✅ read only
