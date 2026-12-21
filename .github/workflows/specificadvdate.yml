@@ -186,7 +186,7 @@ on:
         required: false
         default: ""
   repository_dispatch:
-    types: [run-advance-scrape]
+    types: [run-advance-scrapee]
   schedule:
     - cron: "17 */2 * * *"
 
