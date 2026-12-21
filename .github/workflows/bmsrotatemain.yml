@@ -631,9 +631,9 @@ on:
         required: false
         default: ""
   repository_dispatch:
-    types: [run-advance-scrape]
+    types: [run-advance-rotate]
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "17 */2 * * *"
 
 permissions:
   contents: read   # ✅ read only
