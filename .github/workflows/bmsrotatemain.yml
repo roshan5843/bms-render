@@ -692,7 +692,7 @@ jobs:
             ARR=(2 3 4 2 5 3 4)
             LEN=${#ARR[@]}
 
-            IDX=$(( RUN_INDEX % LEN ))
+            IDX=$((10#$RUN_INDEX % LEN))
             DAYS_AHEAD=${ARR[$IDX]}
 
             if [ -z "$DAYS_AHEAD" ]; then
@@ -725,9 +725,9 @@ jobs:
           # NEVER FETCH TODAY OR PAST DATES
           # ==========================================
 
-          if [ "$DAYS_AHEAD" -lt 1 ]; then
+          if [ "$DAYS_AHEAD" -lt 2 ]; then
             echo "❌ Invalid advance tracking date!"
-            echo "Target date must be tomorrow or later."
+            echo "Target date must be day after tomorrow (+2) or later.."
             echo "Today (IST): $TODAY"
             echo "Target     : $TARGET"
             exit 1
